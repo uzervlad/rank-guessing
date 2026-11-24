@@ -248,7 +248,7 @@
           </Spoiler>
         {/if}
 
-        <a href={`/api/play/replay/${request.id}`} target="_blank">
+        <a href={`/api/play/replay/${request.id}`}>
           <Button variant='secondary'>
             Download replay
           </Button>
