@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::{
-	auth::{self, UserExtension}, database::{self, beatmaps::DbBeatmap, requests::DbRequest}, routes::request::{multipart::{UploadMultipart, UploadType}, upload::process_replay}, state::{AAxumState, ArcAppStateTrait}
+	auth::{self, UserExtension}, database::{self, beatmaps::DbBeatmap, requests::DbRequest}, routes::request::{multipart::{UploadMultipart, UploadType}, upload::{process_comment, process_replay}}, state::{AAxumState, ArcAppStateTrait}
 };
 
 mod upload;
@@ -254,6 +254,19 @@ async fn upload_replay(
 
 			process_replay(user, state, session_id, replay, multipart.comment)
 		},
+		UploadType::Comment => {
+			let Some(comment) = multipart.comment else {
+				return (
+					StatusCode::BAD_REQUEST,
+					Json(UploadMessage::Error {
+						message: "No comment provided".into(),
+					}),
+				)
+					.into_response()
+			};
+
+			process_comment(user, state, session_id, comment)
+		}
 	}
 }
 

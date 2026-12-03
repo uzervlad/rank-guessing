@@ -30,6 +30,7 @@ pub enum UploadType {
 	Replay,
 	Resubmit,
 	Link,
+	Comment,
 }
 
 impl FromStr for UploadType {
@@ -40,6 +41,7 @@ impl FromStr for UploadType {
 			"replay" => Ok(UploadType::Replay),
 			"resubmit" => Ok(UploadType::Resubmit),
 			"link" => Ok(UploadType::Link),
+			"comment" => Ok(UploadType::Comment),
 			_ => Err(UploadMultipartParseError::InvalidType),
 		}
 	}
@@ -60,30 +62,30 @@ impl UploadMultipart {
 		let mut comment = None;
 
 		while let Ok(Some(field)) = multipart.next_field().await {
-		let name = field.name().unwrap_or("");
+			let name = field.name().unwrap_or("");
 
-		match name {
-			"type" => match field.text().await {
-				Ok(value) => _type = Some(value),
-				_ => {},
-			},
-			"replay" => match field.bytes().await {
-				Ok(bytes) => {
-					replay = Some(bytes.to_vec());
+			match name {
+				"type" => match field.text().await {
+					Ok(value) => _type = Some(value),
+					_ => {},
 				},
-				_ => return Err(UploadMultipartParseError::ReplayBytes),
-			},
-			"link" => match field.text().await {
-				Ok(value) => link = Some(value),
+				"replay" => match field.bytes().await {
+					Ok(bytes) => {
+						replay = Some(bytes.to_vec());
+					},
+					_ => return Err(UploadMultipartParseError::ReplayBytes),
+				},
+				"link" => match field.text().await {
+					Ok(value) => link = Some(value),
+					_ => {},
+				},
+				"comment" => match field.text().await {
+					Ok(value) => comment = Some(value),
+					_ => {}
+				},
 				_ => {},
-			},
-			"comment" => match field.text().await {
-				Ok(value) => comment = Some(value),
-				_ => {}
-			},
-			_ => {},
+			}
 		}
-	}
 
 		Ok(Self {
 			_type: UploadType::from_str(&_type.ok_or(UploadMultipartParseError::MissingType)?)?,

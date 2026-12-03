@@ -3,7 +3,7 @@ use std::{convert::Infallible, fs};
 use axum::{body::Body, http::{Response, header}};
 use rosu_v2::model::GameMode;
 
-use crate::{auth::UserExtension, database, replay::{Replay, analysis::{OnlineState, ReplayAnalysisTrait as _, UserState}}, routes::request::UploadMessage, state::{AAxumState, ArcAppStateTrait as _}};
+use crate::{auth::UserExtension, database, replay::{Replay, analysis::{ClientState, OnlineState, ReplayAnalysisTrait as _, UserState}}, routes::request::UploadMessage, state::{AAxumState, ArcAppStateTrait as _}};
 
 macro_rules! send {
 	($message:expr) => {
@@ -77,7 +77,7 @@ pub fn process_replay(
 	  let Ok(request_id) = database::requests::create_request(
 			&state.db,
 			user.id,
-			beatmap.map_id,
+			Some(beatmap.map_id),
 			session_id,
 			client_state,
 			user_state,
@@ -105,6 +105,43 @@ pub fn process_replay(
 			yield send! { UploadMessage::Error { message: "Unexpected database error".into() } };
 			return;
 	  };
+
+	  yield send! { UploadMessage::Done { id: request_id } };
+
+		state.state.ready_add();
+	};
+
+	Response::builder()
+		.header(header::CONTENT_TYPE, "application/x-ndjson")
+		.body(Body::from_stream(stream))
+		.unwrap()
+}
+
+pub fn process_comment(
+	user: UserExtension,
+	state: AAxumState,
+	session_id: i64,
+	comment: String,
+) -> Response<Body> {
+	let stream = async_stream::stream! {
+		let Ok(request_id) = database::requests::create_request(
+			&state.db,
+			user.id,
+			None,
+			session_id,
+			ClientState::Lazer,
+			UserState::SameUser,
+			OnlineState::Available,
+			Some(comment)
+		).await else {
+			yield send! { UploadMessage::Error { message: "Unexpected database error".into() } };
+
+			return;
+		};
+
+		state.state.total_add();
+
+		let _ = database::requests::ready_request(&state.db, request_id).await;
 
 	  yield send! { UploadMessage::Done { id: request_id } };
 

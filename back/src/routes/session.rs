@@ -54,6 +54,7 @@ async fn get_sessions(State(state): State<AAxumState>) -> impl IntoResponse {
 struct StartSessionBody {
 	name: String,
 	allow_comments: bool,
+	no_replay: bool,
 }
 
 #[derive(Serialize)]
@@ -84,7 +85,12 @@ async fn start_session(
 		_ => {},
 	}
 
-	let Ok(id) = database::sessions::create_session(&state.db, body.name, body.allow_comments).await else {
+	let Ok(id) = database::sessions::create_session(
+		&state.db,
+		body.name,
+		body.allow_comments,
+		body.no_replay
+	).await else {
 		return (
 			StatusCode::INTERNAL_SERVER_ERROR,
 			"Unexpected database error",

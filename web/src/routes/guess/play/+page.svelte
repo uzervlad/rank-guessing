@@ -288,6 +288,12 @@
       {/if}
     </div>
   </div>
+{:else if request}
+  <span class="header">Comment</span>
+  <Comment
+    comment={request.comment ?? ""}
+    getEmote={emotes.getEmote.bind(emotes)}
+  />
 {/if}
 
 <style lang="scss">
@@ -369,6 +375,13 @@
       flex-direction: column;
     }
   }
+
+  .header {
+		font-size: 18px;
+		font-weight: 600;
+		cursor: pointer;
+		user-select: none;
+	}
 
   .request {
     display: flex;

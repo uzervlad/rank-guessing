@@ -198,9 +198,53 @@
       </Button>
     </div>
   {/if}
+{:else if data.request}
+  <h2>You have submitted a message</h2>
+
+  {#if data.request.watched_at}
+    {#if data.request.vod_link}
+      <a href={data.request.vod_link}>
+        <span>Your were guessed at {new Date(data.request.watched_at).toLocaleString()}</span>
+      </a>
+    {:else}
+      <span>You were guessed at {new Date(data.request.watched_at).toLocaleString()}</span>
+    {/if}
+  {:else}
+    {#if data.session.allow_comments}
+      <div class="comment">
+        <Input
+          bind:value={comment}
+          type="text"
+          placeholder="Comment (optional)"
+          maxlength="100"
+          style="width: 100%"
+          bind:disabled={updating}
+        />
+        <span class="input-footer">max 100 characters, please don't spoil</span>
+        <span class="input-footer">supports FFZ/BTTV/7TV emotes</span>
+      </div>
+    {/if}
+
+    <div class="buttons">
+      {#if data.session.allow_comments}
+        <Button variant='secondary' bind:disabled={updating} onclick={updateComment}>
+          {#if updating && updateSuccess}
+            <Check style="margin-bottom: -6px;" />
+          {:else if updating}
+            <Ellipsis style="margin-bottom: -6px;" />
+          {:else}
+            Update comment
+          {/if}
+        </Button>
+      {/if}
+      <Button variant='danger' onclick={cancelRequest}>
+        Cancel request
+      </Button>
+    </div>
+  {/if}
 {:else}
   <div class="message">{data.session.title}</div>
-  <h2>Send a replay</h2>
+  <h2>Send a {data.session.no_replay ? 'message' : 'replay'}</h2>
 
   {#if data.session.allow_comments}
     <div class="comment">
@@ -217,71 +261,80 @@
     </div>
   {/if}
 
-  <div class="upload">
-    <input
-      bind:this={input}
-      class="file-input"
-      type="file"
-      accept=".osr"
-      onchange={onInputChange}
-    />
-    <div
-      class="dropzone"
-      class:hovering={hovering}
-      onclick={onDropzoneClick}
-      ondragover={onDropzoneDragover}
-      ondragleave={onDropzoneDragleave}
-      ondrop={onDropzoneDrop}
-    >
-      {#if !uploading}
-        {#if uploadError != ''}
-          <CircleX />
-          {uploadError}
-        {:else}
-          {#if hovering}
-            <Upload />
-            <span>Upload replay...</span>
-          {:else}
-            <Clapperboard />
-            <span>Drop your replay here</span>
-          {/if}
-        {/if}
-      {:else}
-        <LoaderPinwheel class="loader" />
-        <span>{uploadMessage}</span>
-      {/if}
-    </div>
-    <div class="divider"></div>
-    <Button
-      variant='secondary'
-      onclick={() => handleUpload("resubmit")}
-      disabled={!data.lastRequest || !!data.lastRequest?.watched_at}
-      title={(!data.lastRequest || data.lastRequest?.watched_at) ? "Your last replay has been already guessed" : undefined}
-    >
-      Resubmit last play
-    </Button>
-    <div class="divider"></div>
-    <div class="link-upload">
-      <div class="input">
-        <Input
-          bind:value={link}
-          type="text"
-          placeholder="Score link"
-          maxlength="100"
-          bind:disabled={uploading}
-        />
-        <span class="input-footer">
-          please make sure replay is available
-        </span>
-      </div>
-      <Button
-        variant='submit'
-        onclick={() => handleUpload("link")}
+  {#if !data.session.no_replay}
+    <div class="upload">
+      <input
+        bind:this={input}
+        class="file-input"
+        type="file"
+        accept=".osr"
+        onchange={onInputChange}
+      />
+      <div
+        class="dropzone"
+        class:hovering={hovering}
+        onclick={onDropzoneClick}
+        ondragover={onDropzoneDragover}
+        ondragleave={onDropzoneDragleave}
+        ondrop={onDropzoneDrop}
       >
-        Submit
+        {#if !uploading}
+          {#if uploadError != ''}
+            <CircleX />
+            {uploadError}
+          {:else}
+            {#if hovering}
+              <Upload />
+              <span>Upload replay...</span>
+            {:else}
+              <Clapperboard />
+              <span>Drop your replay here</span>
+            {/if}
+          {/if}
+        {:else}
+          <LoaderPinwheel class="loader" />
+          <span>{uploadMessage}</span>
+        {/if}
+      </div>
+      <div class="divider"></div>
+      <Button
+        variant='secondary'
+        onclick={() => handleUpload("resubmit")}
+        disabled={!data.lastRequest || !!data.lastRequest?.watched_at}
+        title={(!data.lastRequest || data.lastRequest?.watched_at) ? "Your last replay has been already guessed" : undefined}
+      >
+        Resubmit last play
       </Button>
+      <div class="divider"></div>
+      <div class="link-upload">
+        <div class="input">
+          <Input
+            bind:value={link}
+            type="text"
+            placeholder="Score link"
+            maxlength="100"
+            bind:disabled={uploading}
+          />
+          <span class="input-footer">
+            please make sure replay is available
+          </span>
+        </div>
+        <Button
+          variant='submit'
+          onclick={() => handleUpload("link")}
+        >
+          Submit
+        </Button>
+      </div>
     </div>
-  </div>
+  {:else}
+    <Button
+      variant='submit'
+      onclick={() => handleUpload("comment")}
+    >
+      Submit
+    </Button>
+  {/if}
 {/if}
 
 <a href='/request/history'>

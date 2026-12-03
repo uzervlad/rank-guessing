@@ -4,6 +4,7 @@ export type ApiSession = {
   started_at: string;
   ended_at: string | null;
   allow_comments: boolean;
+  no_replay: boolean;
 };
 
 export type ApiSessionExtended = ApiSession & {

@@ -23,7 +23,7 @@ struct GetRequestQuery {
 #[derive(Serialize)]
 struct GetRequestResponse {
 	request: DbRequest,
-	beatmap: DbBeatmap,
+	beatmap: Option<DbBeatmap>,
 }
 
 async fn get_request(
@@ -62,9 +62,9 @@ async fn get_request(
 			.into_response();
 	};
 
-	let Some(beatmap) = beatmap else {
-		return (StatusCode::NOT_FOUND, "Beatmap not found").into_response();
-	};
+	// let Some(beatmap) = beatmap else {
+	// 	return (StatusCode::NOT_FOUND, "Beatmap not found").into_response();
+	// };
 
 	Json(GetRequestResponse { request, beatmap }).into_response()
 }

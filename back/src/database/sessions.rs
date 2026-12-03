@@ -10,6 +10,7 @@ pub struct DbSession {
 	pub started_at: DateTime<Utc>,
 	pub ended_at: Option<DateTime<Utc>>,
 	pub allow_comments: bool,
+	pub no_replay: bool,
 }
 
 #[derive(FromRow, Serialize)]
@@ -54,17 +55,18 @@ pub async fn get_current_session(pool: &SqlitePool) -> Result<Option<DbSession>>
 	Ok(session)
 }
 
-pub async fn create_session(pool: &SqlitePool, title: String, allow_comments: bool) -> Result<i64> {
+pub async fn create_session(pool: &SqlitePool, title: String, allow_comments: bool, no_replay: bool) -> Result<i64> {
 	let id = sqlx::query_scalar::<_, i64>(
 		r#"
     insert into sessions
-    (title, started_at, allow_comments) values ($1, $2, $3)
+    (title, started_at, allow_comments, no_replay) values ($1, $2, $3, $4)
 		returning id
   "#,
 	)
 	.bind(&title)
 	.bind(Utc::now())
 	.bind(allow_comments)
+	.bind(no_replay)
 	.fetch_one(pool)
 	.await?;
 

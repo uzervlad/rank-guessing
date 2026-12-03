@@ -238,7 +238,7 @@ pub async fn random_request(pool: &SqlitePool, session_id: i64) -> Result<Option
 pub async fn create_request(
 	pool: &SqlitePool,
 	player_id: u64,
-	beatmap_id: u32,
+	beatmap_id: Option<u32>,
 	session_id: i64,
 	client_state: ClientState,
 	user_state: UserState,
@@ -254,7 +254,7 @@ pub async fn create_request(
   "#,
 	)
 	.bind(player_id as i64)
-	.bind(beatmap_id as i32)
+	.bind(beatmap_id.map(|v| v as i32))
 	.bind(session_id)
 	.bind(client_state)
 	.bind(user_state)
