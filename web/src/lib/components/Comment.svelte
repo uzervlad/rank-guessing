@@ -3,26 +3,52 @@
 
 	let { comment, getEmote }: { comment: string, getEmote: (name: string) => Emote | undefined } = $props();
 
-	const parseComment = (text: string) => {
-		const words = text.split(' ');
+	type CommentSegment =
+		| { kind: "text"; text: string }
+		| { kind: "link"; text: string; href: string }
+		| { kind: "emote"; text: string; src: string; zero: boolean };
 
-		return words
-			.filter(p => p)
-			.map(p => {
-				const emote = getEmote(p);
-				if (!emote) return { text: p }
-				return { text: p, emote: emote.url, zero: emote.zero_width };
-			});
+	const parseComment = (text: string) => {
+		const segments: CommentSegment[] = [];
+
+		for (const part of text.match(/\s+|[^\s]+/g) ?? []) {
+			if (part[0] === " ") {
+				segments.push({ kind: "text", text: part });
+				continue;
+			}
+
+			if (/^(https?:\/\/|www\.)/i.test(part)) {
+				const href = /^www\./i.test(part) ? `https://${part}` : part;
+				try {
+					const parsedUrl = new URL(href);
+					if (parsedUrl.protocol === "https:") {
+						segments.push({ kind: "link", text: part, href });
+						continue;
+					}
+				} catch {}
+			}
+
+			const emote = getEmote(part);
+			if (emote) {
+				segments.push({ kind: "emote", text: part, src: emote.url, zero: emote.zero_width });
+			} else {
+				segments.push({ kind: "text", text: part });
+			}
+		}
+
+		return segments;
 	};
 
 	let segments = $derived(parseComment(comment));
 </script>
 
 {#each segments as segment}
-	{#if segment.emote}
-		<img class="emote" src={segment.emote} alt={segment.text}>{" "}
+	{#if segment.kind === "emote"}
+		<img class="emote" src={segment.src} alt={segment.text}>
+	{:else if segment.kind === "link"}
+		<a href={segment.href} target="_blank" rel="noopener noreferrer">{segment.text}</a>
 	{:else}
-		<span>{segment.text}{" "}</span>
+		{segment.text}
 	{/if}
 {/each}
 
