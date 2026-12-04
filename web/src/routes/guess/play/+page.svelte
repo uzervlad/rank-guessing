@@ -289,11 +289,50 @@
     </div>
   </div>
 {:else if request}
-  <span class="header">Comment</span>
-  <Comment
-    comment={request.comment ?? ""}
-    getEmote={emotes.getEmote.bind(emotes)}
-  />
+  <div class="request">
+    <div>
+
+      {#if !result}
+        <span class="header">Comment</span>
+        <Comment
+          comment={request.comment ?? ""}
+          getEmote={emotes.getEmote.bind(emotes)}
+        />
+        <span>Your guess:</span>
+        <form onsubmit={e => e.preventDefault()}>
+          <Input
+            type="number"
+            bind:value={guess}
+            placeholder="Rank"
+          />
+          <div class="submit">
+            <Button variant='submit' type="submit" onclick={submitGuess}>
+              Submit
+            </Button>
+            <!-- does this even need to exist? -->
+            <Button variant='danger' type="button" onclick={deleteRequest}>
+              Delete
+            </Button>
+          </div>
+        </form>
+      {:else if result.response}
+        <img class="avatar" src={`https://a.ppy.sh/${request.player_id}`} alt="">
+        <span class="username">{result.response.username}</span>
+        <span>Rank #{result.response.rank}</span>
+        {#if result.response.rank === result.response.guess}
+          <span>You were spot on!</span>
+        {:else}
+          <span>You were off by {Math.abs(result.response.rank - result.response.guess)}</span>
+        {/if}
+      {:else if result.error}
+        <div class="error">
+          <CircleX />
+          <span>Error during guess submission:</span>
+          <span>{result.error}</span>
+        </div>
+      {/if}
+    </div>
+  </div>
 {/if}
 
 <style lang="scss">
